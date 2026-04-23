@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Golden Scratch & Win</title>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.5.1/dist/confetti.browser.min.js"></script>
+    <style>
+        :root { --gold: #D4AF37; --dark-gold: #B8860B; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 0; background: #f0f0f0; display: flex; justify-content: center; align-items: center; min-height: 100vh; overflow-x: hidden; }
+        .page { display: none; width: 90%; max-width: 400px; background: white; padding: 30px; border-radius: 15px; box-shadow: 0 10px 30px rgba(0,0,0,0.15); text-align: center; animation: fadeIn 0.5s ease; }
+        .active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* Form Styling */
+        input { width: 100%; padding: 12px; margin: 10px 0; border: 1px solid #ddd; border-radius: 8px; box-sizing: border-box; }
+        button { width: 100%; padding: 12px; background: var(--gold); border: none; color: white; font-weight: bold; border-radius: 8px; cursor: pointer; margin-top: 10px; transition: 0.3s; }
+        button:hover { background: var(--dark-gold); }
+
+        /* Grid Styling */
+        .card-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px; margin-top: 20px; }
+        .card-container { position: relative; width: 100%; height: 100px; border-radius: 8px; overflow: hidden; box-shadow: 0 4px 8px rgba(0,0,0,0.1); }
+        canvas { position: absolute; top: 0; left: 0; z-index: 2; cursor: crosshair; }
+        .reward { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: #fff; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: bold; color: #333; z-index: 1; padding: 5px; box-sizing: border-box; border: 2px dashed var(--gold); }
+
+        /* Final Page */
+        .success-msg { color: #27ae60; font-weight: bold; }
+        .link-box { background: #fff9e6; padding: 15px; border-radius: 8px; margin-top: 15px; border: 1px solid var(--gold); }
+        .phone-num { font-size: 1.2rem; color: #d32f2f; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+    <div id="page1" class="page active">
+        <h2 style="color: var(--dark-gold);">Welcome!</h2>
+        <p>Register to play the Golden Scratch Game</p>
+        <form id="regForm">
+            <input type="text" id="uName" name="name" placeholder="Full Name" required>
+            <input type="tel" id="uPhone" name="phone" placeholder="Registered Contact" required>
+            <input type="email" id="uEmail" name="email" placeholder="Email Address" required>
+            <button type="submit">Start Game</button>
+        </form>
+    </div>
+
+    <div id="page2" class="page">
+        <h2 style="color: var(--dark-gold);">Scratch 1 Card!</h2>
+        <div class="card-grid" id="grid">
+            </div>
+    </div>
+
+    <div id="page3" class="page">
+        <h2 class="success-msg">Congratulations! 🎉</h2>
+        <p>You have won a <strong>Free Health Checkup worth ₹2000</strong></p>
+        <div class="link-box">
+            <p>Please share the screenshot to redeem the prize:</p>
+            <p class="phone-num">7065028806</p>
+        </div>
+        <p>As our valuable customer, please visit & register here:</p>
+        <a href="https://Customer.divypower.in/login" target="_blank" style="color: var(--dark-gold); font-weight: bold; text-decoration: none;">Customer.divypower.in/login</a>
+        <br><br>
+        <button onclick="goBack()">Back to Home</button>
+    </div>
+
+    <script>
+        const scriptURL = 'YOUR_GOOGLE_SCRIPT_URL_HERE'; // Apna URL yahan paste karein
+
+        // Form Submission to Google Sheets
+        document.getElementById('regForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const btn = e.target.querySelector('button');
+            btn.innerText = "Saving...";
+            
+            fetch(scriptURL, { method: 'POST', body: new FormData(this)})
+                .then(() => {
+                    showPage('page2');
+                    initCards();
+                })
+                .catch(err => alert("Connection Error! Try again."));
+        });
+
+        function showPage(pageId) {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.getElementById(pageId).classList.add('active');
+        }
+
+        // Initialize 6 Scratch Cards
+        function initCards() {
+            const grid = document.getElementById('grid');
+            for (let i = 0; i < 6; i++) {
+                const container = document.createElement('div');
+                container.className = 'card-container';
+                
+                const reward = document.createElement('div');
+                reward.className = 'reward';
+                reward.innerHTML = "Free Health Checkup<br>Worth ₹2000";
+                
+                const canvas = document.createElement('canvas');
+                canvas.width = 180;
+                canvas.height = 100;
+                
+                container.appendChild(reward);
+                container.appendChild(canvas);
+                grid.appendChild(container);
+                
+                setupScratch(canvas);
+            }
+        }
+
+        function setupScratch(canvas) {
+            const ctx = canvas.getContext('2d');
+            const grad = ctx.createLinearGradient(0,0,200,100);
+            grad.addColorStop(0, '#D4AF37');
+            grad.addColorStop(0.5, '#F7E7CE');
+            grad.addColorStop(1, '#B8860B');
+            ctx.fillStyle = grad;
+            ctx.fillRect(0,0,200,100);
+
+            let isDrawing = false;
+
+            const scratch = (e) => {
+                if(!isDrawing) return;
+                const rect = canvas.getBoundingClientRect();
+                const x = (e.pageX || e.touches[0].pageX) - rect.left;
+                const y = (e.pageY || e.touches[0].pageY) - rect.top;
+                
+                ctx.globalCompositeOperation = 'destination-out';
+                ctx.beginPath();
+                ctx.arc(x, y, 15, 0, Math.PI*2);
+                ctx.fill();
+                checkWin(canvas);
+            };
+
+            canvas.addEventListener('mousedown', () => isDrawing = true);
+            canvas.addEventListener('mouseup', () => isDrawing = false);
+            canvas.addEventListener('mousemove', scratch);
+            canvas.addEventListener('touchstart', (e) => { isDrawing = true; e.preventDefault(); });
+            canvas.addEventListener('touchend', () => isDrawing = false);
+            canvas.addEventListener('touchmove', scratch);
+        }
+
+        let won = false;
+        function checkWin(canvas) {
+            if(won) return;
+            const ctx = canvas.getContext('2d');
+            const data = ctx.getImageData(0,0,canvas.width, canvas.height).data;
+            let transparent = 0;
+            for(let i=0; i<data.length; i+=4) { if(data[i+3] < 128) transparent++; }
+            
+            if(transparent > (data.length/4) * 0.4) {
+                won = true;
+                confetti({ particleCount: 150, spread: 70, origin: { y: 0.6 } });
+                setTimeout(() => showPage('page3'), 2000);
+            }
+        }
+
+        function goBack() {
+            window.location.href = "https://www.google.com";
+        }
+    </script>
+</body>
+</html>
